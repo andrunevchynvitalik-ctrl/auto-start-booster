@@ -239,66 +239,73 @@ const form = document.getElementById("orderForm");
 const button = document.getElementById("submitButton");
 const statusBox = document.getElementById("orderStatus");
 
+console.log("AUTO START: скрипт завантажено");
+
 form.addEventListener("submit", async function(e) {
-  e.preventDefault();
+    e.preventDefault();
 
-  if (!form.reportValidity()) return;
+    console.log("AUTO START: натиснуто підтвердження замовлення");
 
-  const formData = new FormData(form);
+    if (!form.reportValidity()) return;
 
-  const order = {
-    name: formData.get("name").trim(),
-    phone: formData.get("phone").trim(),
-    address: formData.get("address").trim(),
-    quantity: Number(formData.get("quantity"))
-  };
+    const formData = new FormData(form);
 
-  button.disabled = true;
-  button.textContent = "ВІДПРАВЛЯЄМО ЗАМОВЛЕННЯ...";
-  statusBox.className = "";
-  statusBox.style.display = "none";
+    const order = {
+        name: formData.get("name").trim(),
+        phone: formData.get("phone").trim(),
+        address: formData.get("address").trim(),
+        quantity: Number(formData.get("quantity"))
+    };
 
-  try {
-    const response = await fetch(ORDER_SERVER, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(order)
-    });
+    console.log("Дані замовлення:", order);
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(errorText || "Помилка відправлення");
+    button.disabled = true;
+    button.textContent = "ВІДПРАВЛЯЄМО...";
+    statusBox.className = "";
+    statusBox.style.display = "none";
+
+    try {
+        console.log("Надсилаємо запит:", ORDER_SERVER);
+
+        const response = await fetch(ORDER_SERVER, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(order)
+        });
+
+        console.log("Відповідь сервера:", response.status);
+
+        const result = await response.json();
+
+        console.log("Результат:", result);
+
+        if (!response.ok || !result.ok) {
+            throw new Error(result.error || "Помилка сервера");
+        }
+
+        statusBox.textContent =
+            "✅ ДЯКУЄМО! Замовлення успішно надіслано. Менеджер зв'яжеться з вами найближчим часом.";
+
+        statusBox.className = "success";
+        statusBox.style.display = "block";
+
+        form.reset();
+
+    } catch (error) {
+        console.error("ПОМИЛКА ЗАМОВЛЕННЯ:", error);
+
+        statusBox.textContent =
+            "❌ Помилка відправлення. Спробуйте ще раз або зв'яжіться з менеджером.";
+
+        statusBox.className = "error";
+        statusBox.style.display = "block";
+
+    } finally {
+        button.disabled = false;
+        button.textContent = "ПІДТВЕРДИТИ ЗАМОВЛЕННЯ";
     }
-
-    const result = await response.json();
-
-    if (!result.ok) {
-      throw new Error("Замовлення не підтверджено сервером");
-    }
-
-    statusBox.textContent =
-      "✅ ДЯКУЄМО ЗА ЗАМОВЛЕННЯ! Ваші дані успішно надіслані. Наш менеджер зв'яжеться з вами найближчим часом.";
-
-    statusBox.className = "success";
-    statusBox.style.display = "block";
-
-    form.reset();
-
-  } catch (error) {
-    console.error("Order error:", error);
-
-    statusBox.textContent =
-      "❌ Не вдалося відправити замовлення. Перевірте інтернет або спробуйте ще раз пізніше.";
-
-    statusBox.className = "error";
-    statusBox.style.display = "block";
-
-  } finally {
-    button.disabled = false;
-    button.textContent = "ПІДТВЕРДИТИ ЗАМОВЛЕННЯ";
-  }
 });
 </script>
 
