@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Auto Start | Jump Starter 2000A</title>
 <meta name="description" content="Пусковий бустер Jump Starter 2000A. Надійний запуск авто, компресор та Powerbank.">
+
 <style>
 *{box-sizing:border-box}
 body{
@@ -47,6 +48,7 @@ h1{font-size:36px;margin:12px 0}
  box-shadow:0 8px 25px #00baff33;
  text-decoration:none;text-align:center;
 }
+.btn:disabled{opacity:.6;cursor:wait}
 .section{margin-top:30px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .item{
@@ -81,6 +83,27 @@ form button{grid-column:1/-1;margin-top:5px}
  text-align:center;color:#b5cde2;
  font-size:14px;margin-top:20px;
 }
+#orderStatus{
+ display:none;
+ margin-top:16px;
+ padding:15px;
+ border-radius:15px;
+ text-align:center;
+ font-weight:bold;
+ line-height:1.5;
+}
+#orderStatus.success{
+ display:block;
+ background:#123c32;
+ border:1px solid #35c997;
+ color:#9bffda;
+}
+#orderStatus.error{
+ display:block;
+ background:#40212a;
+ border:1px solid #e15b70;
+ color:#ffb3bd;
+}
 footer{text-align:center;color:#839bb5;margin-top:30px;font-size:13px}
 @media(max-width:380px){
  h1{font-size:29px}
@@ -89,6 +112,7 @@ footer{text-align:center;color:#839bb5;margin-top:30px;font-size:13px}
 }
 </style>
 </head>
+
 <body>
 <div class="container">
 
@@ -166,7 +190,7 @@ footer{text-align:center;color:#839bb5;margin-top:30px;font-size:13px}
  </div>
 </section>
 
-<section class="section">
+<section class="section" id="order">
  <div class="panel">
   <h2>ШВИДКЕ ЗАМОВЛЕННЯ</h2>
 
@@ -178,7 +202,7 @@ footer{text-align:center;color:#839bb5;margin-top:30px;font-size:13px}
    <input name="name" placeholder="Ім'я та Прізвище" required>
    <input name="phone" type="tel" placeholder="Номер телефону" required>
 
-   <select name="quantity">
+   <select name="quantity" required>
     <option value="1">1 шт. (2 999 грн)</option>
     <option value="2">2 шт. (5 998 грн)</option>
     <option value="3">3 шт. (8 997 грн)</option>
@@ -189,10 +213,12 @@ footer{text-align:center;color:#839bb5;margin-top:30px;font-size:13px}
    <input class="full" name="address"
    placeholder="Місто та № відділення Нової Пошти" required>
 
-   <button class="btn" type="submit">
+   <button class="btn" id="submitButton" type="submit">
     ПІДТВЕРДИТИ ЗАМОВЛЕННЯ
    </button>
   </form>
+
+  <div id="orderStatus" role="status" aria-live="polite"></div>
 
   <div class="delivery">
    Оплата при отриманні · Доставка Новою Поштою
@@ -207,10 +233,74 @@ footer{text-align:center;color:#839bb5;margin-top:30px;font-size:13px}
 </div>
 
 <script>
-document.getElementById('orderForm').addEventListener('submit',function(e){
- e.preventDefault();
- alert('Форма сайту готова. Telegram підключимо наступним кроком!');
+const ORDER_SERVER = "https://auto-start-telegram.onrender.com/order";
+
+const form = document.getElementById("orderForm");
+const button = document.getElementById("submitButton");
+const statusBox = document.getElementById("orderStatus");
+
+form.addEventListener("submit", async function(e) {
+  e.preventDefault();
+
+  if (!form.reportValidity()) return;
+
+  const formData = new FormData(form);
+
+  const order = {
+    name: formData.get("name").trim(),
+    phone: formData.get("phone").trim(),
+    address: formData.get("address").trim(),
+    quantity: Number(formData.get("quantity"))
+  };
+
+  button.disabled = true;
+  button.textContent = "ВІДПРАВЛЯЄМО ЗАМОВЛЕННЯ...";
+  statusBox.className = "";
+  statusBox.style.display = "none";
+
+  try {
+    const response = await fetch(ORDER_SERVER, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(order)
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(errorText || "Помилка відправлення");
+    }
+
+    const result = await response.json();
+
+    if (!result.ok) {
+      throw new Error("Замовлення не підтверджено сервером");
+    }
+
+    statusBox.textContent =
+      "✅ ДЯКУЄМО ЗА ЗАМОВЛЕННЯ! Ваші дані успішно надіслані. Наш менеджер зв'яжеться з вами найближчим часом.";
+
+    statusBox.className = "success";
+    statusBox.style.display = "block";
+
+    form.reset();
+
+  } catch (error) {
+    console.error("Order error:", error);
+
+    statusBox.textContent =
+      "❌ Не вдалося відправити замовлення. Перевірте інтернет або спробуйте ще раз пізніше.";
+
+    statusBox.className = "error";
+    statusBox.style.display = "block";
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "ПІДТВЕРДИТИ ЗАМОВЛЕННЯ";
+  }
 });
 </script>
+
 </body>
 </html>
